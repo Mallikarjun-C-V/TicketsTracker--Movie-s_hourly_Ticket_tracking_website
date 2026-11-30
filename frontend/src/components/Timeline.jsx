@@ -1,32 +1,113 @@
-import { Activity, ArrowDownToLine, Clock3, Info } from 'lucide-react';
-import { mapFailedAttemptsToSnapshots, sortSnapshotsNewestFirst } from './analytics.js';
+import { Fragment, useMemo, useState } from 'react';
+import '../styles/timeline-failures.css';
+import { Activity, ArrowDownToLine, Clock3, Info, ChevronDown, AlertTriangle, RefreshCw, CircleHelp } from 'lucide-react';
+
+const integerFormat = new Intl.NumberFormat('en-IN');
 
 function formatTime(value, timezone) {
+  if (!value) return '—';
   return new Intl.DateTimeFormat('en-IN', { timeZone: timezone || 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(value));
 }
 
 function formatObserved(value, timezone) {
+  if (!value) return '—';
   return new Intl.DateTimeFormat('en-IN', { timeZone: timezone || 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(value));
 }
 
-const numberFormat = new Intl.NumberFormat('en-IN');
+function formatAttemptTime(value, timezone) {
+  if (!value) return 'Time unavailable';
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: timezone || 'Asia/Kolkata',
+    day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+  }).format(new Date(value));
+}
 
-function FailedAttemptsCell({ details }) {
-  if (!details) return <span className="attempt-count unavailable">Not available</span>;
-  if (details.boundaryUnknown) {
-    return <span className="attempt-count partial" title="The API returned only the latest 100 attempts, so earlier failures may be missing.">{details.failedCount ? `≥ ${details.failedCount}*` : 'Unknown*'}</span>;
+function buildFailureGroups(snapshots, attempts) {
+  const orderedSnapshots = [...snapshots].sort((a, b) => new Date(a.observedAt) - new Date(b.observedAt));
+  const orderedAttempts = [...attempts].sort((a, b) => new Date(a.attemptedAt) - new Date(b.attemptedAt));
+  const successfulAttempts = orderedAttempts.filter((attempt) => ['SUCCESS', 'NEEDS_REVIEW'].includes(attempt.status));
+  const matchedCount = Math.min(orderedSnapshots.length, successfulAttempts.length);
+  const snapshotOffset = orderedSnapshots.length - matchedCount;
+  const groups = new Map();
+  let pendingFailures = [];
+  let successIndex = 0;
+
+  orderedAttempts.forEach((attempt) => {
+    if (attempt.status === 'FAILED') {
+      pendingFailures.push(attempt);
+      return;
+    }
+    if (!['SUCCESS', 'NEEDS_REVIEW'].includes(attempt.status)) return;
+
+    const snapshotIndex = snapshotOffset + successIndex;
+    if (snapshotIndex >= 0 && snapshotIndex < orderedSnapshots.length) {
+      groups.set(String(orderedSnapshots[snapshotIndex]._id), {
+        failures: pendingFailures,
+        possiblyTruncated: attempts.length >= 100 && successIndex === 0
+      });
+    }
+    pendingFailures = [];
+    successIndex += 1;
+  });
+
+  return groups;
+}
+
+function FailureDetails({ failures, timezone, possiblyTruncated }) {
+  if (!failures.length && !possiblyTruncated) {
+    return (
+      <div className="failure-detail-empty">
+        <span className="failure-detail-empty-icon"><Info size={15} /></span>
+        <div><strong>No failed attempts recorded before this success</strong><span>This observation was collected without a preceding failed attempt in the available attempt history.</span></div>
+      </div>
+    );
   }
-  return <span className={`attempt-count ${details.failedCount ? 'has-failures' : 'no-failures'}`}>{details.failedCount}</span>;
+
+  return (
+    <div className="failure-detail-content">
+      <div className="failure-detail-summary">
+        <div><span className="failure-summary-label">FAILED COLLECTION ATTEMPTS</span><strong>{possiblyTruncated ? `${failures.length}+` : failures.length}</strong></div>
+        <span className="failure-summary-caption">{possiblyTruncated ? 'Visible failures; earlier history may be outside the API limit' : 'Exact error details returned by the collector'}</span>
+      </div>
+      {possiblyTruncated && (
+        <div className="failure-history-warning"><AlertTriangle size={14} /><span>The API provides only the latest 100 attempts. Earlier failures before this visible history may not be included in this count.</span></div>
+      )}
+      <div className="failure-attempt-list">
+        {failures.map((attempt, index) => (
+          <article className="failure-attempt-card" key={attempt._id || `${attempt.attemptedAt}-${index}`}>
+            <div className="failure-attempt-index">{String(index + 1).padStart(2, '0')}</div>
+            <div className="failure-attempt-main">
+              <div className="failure-attempt-topline"><strong>Attempt {index + 1}</strong><time>{formatAttemptTime(attempt.attemptedAt, timezone)}</time></div>
+              <p>{attempt.errorMessage || 'The backend did not provide an error message for this failed attempt.'}</p>
+              <div className="failure-attempt-meta">
+                {attempt.errorCode && <span className="failure-code">{attempt.errorCode}</span>}
+                {attempt.nextRetryAt && <span className="failure-retry"><RefreshCw size={11} /> Retry scheduled: {formatAttemptTime(attempt.nextRetryAt, timezone)}</span>}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="failure-detail-footnote"><CircleHelp size={12} /><span>Error text is shown as recorded by the backend; no cause is inferred when the collector did not return one.</span></div>
+    </div>
+  );
 }
 
 export default function Timeline({ tracker, snapshots, attempts = [], onExport }) {
-  const newestFirst = sortSnapshotsNewestFirst(snapshots);
-  const { bySnapshotId: failedBeforeSuccess, historyMayBeTruncated } = mapFailedAttemptsToSnapshots(attempts, snapshots);
+  const [expandedRows, setExpandedRows] = useState(() => new Set());
+  const failureGroups = useMemo(() => buildFailureGroups(snapshots, attempts), [snapshots, attempts]);
+  const displayedSnapshots = useMemo(() => [...snapshots].reverse(), [snapshots]);
+  const toggleRow = (id) => setExpandedRows((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
 
   return (
     <section className="panel timeline-panel" id="timeline">
       <div className="panel-heading timeline-heading">
-        <div><div className="eyebrow">OBSERVATION LOG <span className="eyebrow-line" /></div><h2>Ticket timeline</h2><p>Newest successful observations first, followed by older readings.</p></div>
+        <div><div className="eyebrow">OBSERVATION LOG <span className="eyebrow-line" /></div><h2>Ticket timeline</h2><p>Every row is a separate snapshot of the previous 60 minutes.</p></div>
         <button className="outline-button" onClick={onExport} disabled={!tracker || snapshots.length === 0}><ArrowDownToLine size={15} /> Export CSV</button>
       </div>
 
@@ -35,17 +116,39 @@ export default function Timeline({ tracker, snapshots, attempts = [], onExport }
       {snapshots.length > 0 ? (
         <div className="table-scroll">
           <table className="observation-table">
-            <thead><tr><th>NO.</th><th>ESTIMATED ONE-HOUR PERIOD</th><th>TICKETS SOLD</th><th>OBSERVATION TIME</th><th>FAILED ATTEMPTS BEFORE SUCCESS</th></tr></thead>
+            <thead><tr><th>NO.</th><th>ESTIMATED ONE-HOUR PERIOD</th><th>TICKETS SOLD</th><th>FAILED ATTEMPTS BEFORE SUCCESS</th><th>OBSERVATION TIME</th></tr></thead>
             <tbody>
-              {newestFirst.map((snapshot, index) => (
-                <tr key={snapshot._id || snapshot.observedAt}>
-                  <td><span className="row-number">{String(index + 1).padStart(2, '0')}</span></td>
-                  <td><div className="period-cell"><Clock3 size={14} /><span>{formatTime(snapshot.windowStart, tracker?.timezone)} <i>—</i> {formatTime(snapshot.windowEnd, tracker?.timezone)}</span></div></td>
-                  <td><div className="count-cell"><strong>{snapshot.ticketsSold == null ? 'Needs review' : numberFormat.format(snapshot.ticketsSold)}</strong><span className={`precision ${String(snapshot.precision || 'REVIEW').toLowerCase()}`}>{snapshot.precision === 'APPROXIMATE' ? '≈' : snapshot.precision === 'REVIEW' || !snapshot.precision ? 'Review' : 'Exact'}</span>{snapshot.sourceProvider === 'MOCK' && <span className="sample-chip">SAMPLE</span>}</div></td>
-                  <td><span className="observed-cell">{formatObserved(snapshot.observedAt, tracker?.timezone)}</span></td>
-                  <td><FailedAttemptsCell details={failedBeforeSuccess.get(snapshot._id || `${new Date(snapshot.observedAt).getTime()}`)} /></td>
-                </tr>
-              ))}
+              {displayedSnapshots.map((snapshot, index) => {
+                const id = String(snapshot._id);
+                const group = failureGroups.get(id);
+                const expanded = expandedRows.has(id);
+                const hasAttemptRecord = Boolean(group);
+                const failures = group?.failures || [];
+                return (
+                  <Fragment key={id}>
+                    <tr className={expanded ? 'observation-row-expanded' : ''}>
+                      <td><span className="row-number">{String(index + 1).padStart(2, '0')}</span></td>
+                      <td><div className="period-cell"><Clock3 size={14} /><span>{formatTime(snapshot.windowStart, tracker?.timezone)} <i>—</i> {formatTime(snapshot.windowEnd, tracker?.timezone)}</span></div></td>
+                      <td><div className="count-cell"><strong>{snapshot.ticketsSold == null ? 'Needs review' : integerFormat.format(snapshot.ticketsSold)}</strong><span className={`precision ${String(snapshot.precision || 'REVIEW').toLowerCase()}`}>{snapshot.precision === 'APPROXIMATE' ? '≈' : snapshot.precision === 'REVIEW' || !snapshot.precision ? 'Review' : 'Exact'}</span>{snapshot.sourceProvider === 'MOCK' && <span className="sample-chip">SAMPLE</span>}</div></td>
+                      <td>
+                        {hasAttemptRecord ? (
+                          <button type="button" className={`failed-attempt-toggle ${failures.length ? 'has-failures' : 'no-failures'} ${expanded ? 'is-expanded' : ''}`} onClick={() => toggleRow(id)} aria-expanded={expanded} aria-label={`${expanded ? 'Hide' : 'Show'} ${failures.length} failed attempts before this successful observation`}>
+                            <span className="failed-attempt-count">{group.possiblyTruncated ? `${failures.length}+` : failures.length}</span>
+                            <span className="failed-attempt-action">{expanded ? 'Hide details' : failures.length ? 'View reasons' : 'No failures'}</span>
+                            <ChevronDown size={13} />
+                          </button>
+                        ) : <span className="attempt-data-unavailable" title="The successful attempt is outside the latest 100 attempt records">Not available</span>}
+                      </td>
+                      <td><span className="observed-cell">{formatObserved(snapshot.observedAt, tracker?.timezone)}</span></td>
+                    </tr>
+                    {expanded && hasAttemptRecord && (
+                      <tr key={`${id}-failure-details`} className="failure-details-row">
+                        <td colSpan={5}><div className="failure-details-panel"><FailureDetails failures={failures} timezone={tracker?.timezone} possiblyTruncated={group.possiblyTruncated} /></div></td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -57,12 +160,7 @@ export default function Timeline({ tracker, snapshots, attempts = [], onExport }
           <div className="timeline-empty-note"><Info size={13} /> Failed attempts are recorded separately and never shown as zero-ticket observations.</div>
         </div>
       )}
-      {snapshots.length > 0 && (
-        <div className="timeline-footer">
-          <span><Info size={13} /> Each count covers an estimated rolling 60-minute window, not lifetime sales.</span>
-          <span>{historyMayBeTruncated ? '* ≥ means the attempt history may be truncated (latest 100 only).' : 'Failed attempts are counted since the previous successful collection.'}</span>
-        </div>
-      )}
+      {snapshots.length > 0 && <div className="timeline-footer"><span><Info size={13} /> Each count covers an estimated rolling 60-minute window, not lifetime sales.</span><span>Newest observations appear at the top.</span></div>}
     </section>
   );
 }
