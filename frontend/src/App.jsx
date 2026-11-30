@@ -203,7 +203,7 @@ export default function App() {
             />
           </section>
 
-          <Timeline tracker={selectedTracker} snapshots={snapshots} attempts={attempts} onExport={handleExport} />
+          <Timeline tracker={selectedTracker} snapshots={snapshots} attempts={attempts} onExport={handleExport}/>          
           <HourlyAnalysis tracker={selectedTracker} snapshots={snapshots} />
           <History trackers={trackers} selectedId={selectedId} onSelect={setSelectedId} />
 
