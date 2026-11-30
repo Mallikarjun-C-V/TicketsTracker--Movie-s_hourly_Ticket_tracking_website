@@ -1,0 +1,52 @@
+/* Expandable failure diagnostics in the observation timeline */
+.observation-table thead th:nth-child(4) { min-width: 190px; }
+.failed-attempt-toggle {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 4px 8px;
+  border: 1px solid #f1ded5; border-radius: 7px; color: #a85b3d; background: #fff8f4;
+  cursor: pointer; transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.failed-attempt-toggle:hover { background: #fff0e8; border-color: #eeb99f; }
+.failed-attempt-toggle:active { transform: translateY(1px); }
+.failed-attempt-toggle .failed-attempt-count { min-width: 19px; height: 19px; display: grid; place-items: center; border-radius: 5px; color: #fff; background: #df7954; font-size: 9px; font-weight: 800; }
+.failed-attempt-toggle.no-failures { color: #74857c; border-color: #e4ece6; background: #f7faf7; }
+.failed-attempt-toggle.no-failures .failed-attempt-count { color: #607d69; background: #e5efe7; }
+.failed-attempt-toggle .failed-attempt-action { font-size: 8px; font-weight: 750; white-space: nowrap; }
+.failed-attempt-toggle > svg { transition: transform .2s ease; }
+.failed-attempt-toggle.is-expanded > svg { transform: rotate(180deg); }
+.attempt-data-unavailable { color: #a4adb0; font-size: 8px; }
+.observation-row-expanded { background: #fffaf7 !important; }
+.failure-details-row > td { padding: 0 !important; border-bottom: 1px solid #f1e5df !important; background: #fffaf7; }
+.failure-details-panel { padding: 0 18px 15px 82px; animation: failure-panel-in .22s ease both; }
+.failure-detail-content { overflow: hidden; border: 1px solid #f0dfd6; border-radius: 9px; background: #fff; box-shadow: 0 5px 18px rgba(119, 75, 53, .045); }
+.failure-detail-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 13px; border-bottom: 1px solid #f3e9e4; background: linear-gradient(100deg, #fff7f2, #fffdfb); }
+.failure-detail-summary > div { display: flex; align-items: center; gap: 10px; }
+.failure-summary-label { color: #9a8174; font-size: 7px; font-weight: 850; letter-spacing: .85px; }
+.failure-detail-summary strong { color: #bd6848; font: 800 15px 'Manrope', sans-serif; }
+.failure-summary-caption { color: #a69a94; font-size: 8px; }
+.failure-history-warning { display: flex; align-items: flex-start; gap: 7px; margin: 10px 12px 0; padding: 8px 9px; border-radius: 6px; color: #936b35; background: #fff8e9; font-size: 8px; line-height: 1.5; }
+.failure-history-warning svg { flex: 0 0 auto; margin-top: 1px; }
+.failure-attempt-list { display: grid; gap: 7px; padding: 11px 12px; }
+.failure-attempt-card { display: flex; gap: 10px; padding: 10px; border: 1px solid #f1eae6; border-radius: 7px; background: #fff; }
+.failure-attempt-index { flex: 0 0 24px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: #b36b4e; background: #fff0e8; font-size: 8px; font-weight: 850; }
+.failure-attempt-main { min-width: 0; flex: 1; }
+.failure-attempt-topline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.failure-attempt-topline strong { color: #58666c; font-size: 9px; }
+.failure-attempt-topline time { color: #9ca6a9; font-size: 8px; }
+.failure-attempt-main p { margin: 6px 0 7px; color: #68777d; font-size: 9px; line-height: 1.55; overflow-wrap: anywhere; }
+.failure-attempt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.failure-code { padding: 3px 6px; border-radius: 4px; color: #8d6553; background: #f8f0eb; font: 700 7px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .2px; }
+.failure-retry { display: inline-flex; align-items: center; gap: 4px; color: #8a9699; font-size: 7px; }
+.failure-detail-footnote { display: flex; align-items: flex-start; gap: 6px; padding: 0 13px 11px; color: #a0a9aa; font-size: 7px; line-height: 1.5; }
+.failure-detail-footnote svg { flex: 0 0 auto; margin-top: 1px; }
+.failure-detail-empty { display: flex; align-items: center; gap: 10px; padding: 13px; border: 1px solid #e6eee8; border-radius: 8px; background: #fbfdfb; animation: failure-panel-in .22s ease both; }
+.failure-detail-empty-icon { width: 27px; height: 27px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 7px; color: #6f9279; background: #edf5ef; }
+.failure-detail-empty > div { display: grid; gap: 3px; }
+.failure-detail-empty strong { color: #65766a; font-size: 8px; }
+.failure-detail-empty span:not(.failure-detail-empty-icon) { color: #9aa69d; font-size: 7px; line-height: 1.45; }
+@keyframes failure-panel-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 720px) {
+  .failure-details-panel { padding: 0 8px 12px; }
+  .failure-detail-summary { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .failure-attempt-topline { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .failed-attempt-toggle { gap: 5px; padding: 4px 6px; }
+}
