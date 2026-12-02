@@ -281,7 +281,7 @@ function HourlyLineChart({ buckets, intervalChanges, timezone, pollingInterval }
       coverage: item.intervalType === 'normal' ? 100 : 0
     }))
     .filter((item) => Number.isFinite(item.start) && Number.isFinite(item.fromTime) && Number.isFinite(item.average)),
-  [intervalChanges]);
+    [intervalChanges]);
 
   const sourcePoints = showIntervalData ? intervalPoints : buckets;
   const visibleBuckets = useMemo(() => {
@@ -548,7 +548,7 @@ function HourlyLineChart({ buckets, intervalChanges, timezone, pollingInterval }
         </div>
         <div className="market-toolbar-group market-style-group" aria-label="Chart style">
           <span className="market-toolbar-label"><Layers size={13} /> STYLE</span>
-          {[['area', 'Area'], ['line', 'Line'], ['bars', 'Bars'], ['step', 'Step']].map(([value, label]) => (
+          {[['bars', 'Bars'], ['line', 'Line'], ['area', 'Area'], ['step', 'Step']].map(([value, label]) => (
             <button type="button" key={value} className={`market-tool-button${chartType === value ? ' active' : ''}`} onClick={() => setChartType(value)}>{label}</button>
           ))}
         </div>
