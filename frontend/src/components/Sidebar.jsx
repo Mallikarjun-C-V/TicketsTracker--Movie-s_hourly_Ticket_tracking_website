@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -19,11 +19,70 @@ const links = [
 export default function Sidebar({ provider = '', connected = false }) {
   const [activeTarget, setActiveTarget] = useState('overview');
 
+  // Automatically detect the currently visible section
+  useEffect(() => {
+    const sections = links
+      .map(({ target }) => document.getElementById(target))
+      .filter(Boolean);
+
+    if (!sections.length) return;
+
+    const visibilityMap = new Map();
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          visibilityMap.set(entry.target.id, {
+            isIntersecting: entry.isIntersecting,
+            ratio: entry.intersectionRatio,
+            top: entry.boundingClientRect.top
+          });
+        });
+
+        // Find the most relevant visible section.
+        const visibleSections = sections
+          .map((section) => ({
+            id: section.id,
+            ...visibilityMap.get(section.id)
+          }))
+          .filter((section) => section.isIntersecting);
+
+        if (visibleSections.length > 0) {
+          // Prefer the section closest to the top of the viewport.
+          const currentSection = visibleSections.reduce((closest, section) => {
+            const currentDistance = Math.abs(section.top);
+            const closestDistance = Math.abs(closest.top);
+
+            return currentDistance < closestDistance
+              ? section
+              : closest;
+          });
+
+          setActiveTarget(currentSection.id);
+        }
+      },
+      {
+        root: null,
+        rootMargin: '-15% 0px -65% 0px',
+        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1]
+      }
+    );
+
+    sections.forEach((section) => observer.observe(section));
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  // Smooth navigation when clicking sidebar links
   const scrollTo = (target) => {
     const section = document.getElementById(target);
 
     if (!section) {
-      console.warn(`Sidebar navigation: Section with ID "${target}" was not found.`);
+      console.warn(
+        `Sidebar navigation: Section with ID "${target}" was not found.`
+      );
       return;
     }
 
@@ -37,6 +96,7 @@ export default function Sidebar({ provider = '', connected = false }) {
 
   return (
     <aside className="sidebar">
+
       {/* Brand */}
       <div className="brand-lockup">
         <div className="brand-mark">
@@ -113,6 +173,7 @@ export default function Sidebar({ provider = '', connected = false }) {
           <span className="version-tag">v1.0</span>
         </div>
       </div>
+
     </aside>
   );
 }
