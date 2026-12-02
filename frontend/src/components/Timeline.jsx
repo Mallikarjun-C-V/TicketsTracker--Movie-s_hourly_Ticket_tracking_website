@@ -203,7 +203,6 @@ function FailureDetails({ failures, timezone, possiblyTruncated }) {
                 {attempt.nextRetryAt && (
                   <span className="failure-retry">
                     <RefreshCw size={11} />
-
                     Retry scheduled:{' '}
                     {formatAttemptTime(attempt.nextRetryAt, timezone)}
                   </span>
@@ -278,7 +277,7 @@ export default function Timeline({
     [snapshots]
   );
 
-  /* PAGINATION CALCULATIONS */
+  /* PAGINATION */
 
   const totalPages = Math.ceil(
     displayedSnapshots.length / ITEMS_PER_PAGE
@@ -302,14 +301,19 @@ export default function Timeline({
     displayedSnapshots.length
   );
 
+  const emptyRowsCount = Math.max(
+    0,
+    ITEMS_PER_PAGE - paginatedSnapshots.length
+  );
+
   const paginationPages = useMemo(
     () => getPaginationPages(currentPage, totalPages),
     [currentPage, totalPages]
   );
 
   /*
-    Detect actual observation changes rather than resetting pagination
-    whenever the parent creates a new array during rendering.
+    Reset pagination when the latest observation changes.
+    This avoids resetting merely because the parent recreates an array.
   */
 
   const latestSnapshotId =
@@ -420,6 +424,8 @@ export default function Timeline({
               </thead>
 
               <tbody>
+                {/* REAL OBSERVATIONS */}
+
                 {paginatedSnapshots.map((snapshot, index) => {
                   const id = String(snapshot._id);
                   const group = failureGroups.get(id);
@@ -544,6 +550,8 @@ export default function Timeline({
                         </td>
                       </tr>
 
+                      {/* FAILURE DETAILS */}
+
                       {expanded && hasAttemptRecord && (
                         <tr className="failure-details-row">
                           <td colSpan={5}>
@@ -562,6 +570,20 @@ export default function Timeline({
                     </Fragment>
                   );
                 })}
+
+                {/* INVISIBLE PLACEHOLDER ROWS */}
+
+                {Array.from({ length: emptyRowsCount }).map(
+                  (_, index) => (
+                    <tr
+                      key={`empty-${currentPage}-${index}`}
+                      className="pagination-empty-row"
+                      aria-hidden="true"
+                    >
+                      <td colSpan={5}>&nbsp;</td>
+                    </tr>
+                  )
+                )}
               </tbody>
             </table>
           </div>
@@ -688,10 +710,12 @@ export default function Timeline({
 
       {/* ===================================================
           PAGINATION CSS
-          Kept inside this component file.
-      =================================================== */}
+          =================================================== */}
 
       <style>{`
+
+        /* PAGINATION CONTAINER */
+
         .timeline-pagination {
           display: flex;
           align-items: center;
@@ -711,6 +735,8 @@ export default function Timeline({
           color: var(--text-primary, #222);
           font-weight: 700;
         }
+
+        /* PAGINATION CONTROLS */
 
         .pagination-controls {
           display: flex;
@@ -769,6 +795,23 @@ export default function Timeline({
           outline-offset: 2px;
         }
 
+        /* KEEP LAST PAGE HEIGHT CONSISTENT */
+
+        .observation-table .pagination-empty-row {
+          height: 48px;
+          visibility: hidden;
+          pointer-events: none;
+        }
+
+        .observation-table .pagination-empty-row td {
+          height: 48px;
+          padding-top: 0;
+          padding-bottom: 0;
+          border: none;
+        }
+
+        /* RESPONSIVE */
+
         @media (max-width: 600px) {
           .timeline-pagination {
             flex-direction: column;
@@ -789,22 +832,6 @@ export default function Timeline({
           }
         }
 
-        /* Keep timeline table height consistent across pages */
-        .observation-table tbody {
-          min-height: 1500px;
-        }
-
-        /* Maintain space for fewer than 30 observations */
-        .observation-table {
-          min-height: 1500px;
-        }
-
-        /* Ensure the table body fills the available height */
-        .observation-table tbody::after {
-          content: '';
-          display: block;
-          height: 0;
-        }
       `}</style>
 
     </section>
