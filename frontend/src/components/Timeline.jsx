@@ -716,20 +716,22 @@ export default function Timeline({
 
         /* PAGINATION CONTAINER */
 
-        .timeline-pagination {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-          padding: 18px 20px;
-          border-top: 1px solid var(--border-color, #e5e7eb);
-          flex-wrap: wrap;
-        }
+.timeline-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid #edf0f1;
+  flex-wrap: wrap;
+  background: #fff;
+}
 
-        .pagination-info {
-          font-size: 13px;
-          color: var(--text-secondary, #777);
-        }
+.pagination-info {
+  font-size: 11px;
+  color: #718087;
+  font-weight: 500;
+}
 
         .pagination-info strong {
           color: var(--text-primary, #222);
