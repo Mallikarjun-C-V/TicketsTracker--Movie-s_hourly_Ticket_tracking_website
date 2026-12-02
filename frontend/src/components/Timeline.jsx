@@ -714,37 +714,41 @@ export default function Timeline({
 
       <style>{`
 
-        /* PAGINATION CONTAINER */
+        /* =========================================
+        TIMELINE PAGINATION CONTAINER
+        ========================================= */
 
-.timeline-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 20px;
-  border-top: 1px solid #edf0f1;
-  flex-wrap: wrap;
-  background: #fff;
-}
+        .timeline-pagination {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 14px 20px;
+          border-top: 1px solid #edf0f1;
+          flex-wrap: wrap;
+          background: #fff;
+        }
 
-.pagination-info {
-  font-size: 11px;
-  color: #718087;
-  font-weight: 500;
-}
+        .pagination-info {
+          font-size: 11px;
+          color: #718087;
+          font-weight: 500;
+        }
 
         .pagination-info strong {
-          color: var(--text-primary, #222);
+          color: #202a31;
           font-weight: 700;
         }
 
-        /* PAGINATION CONTROLS */
+        /* =========================================
+          PAGINATION CONTROLS
+        ========================================= */
 
         .pagination-controls {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 6px;
+          gap: 5px;
           flex-wrap: wrap;
         }
 
@@ -754,83 +758,112 @@ export default function Timeline({
           align-items: center;
           justify-content: center;
           gap: 5px;
-          min-width: 34px;
-          height: 34px;
-          padding: 0 10px;
-          border: 1px solid var(--border-color, #e5e7eb);
-          border-radius: 7px;
-          background: var(--card-bg, #fff);
-          color: var(--text-primary, #333);
-          font-size: 12px;
-          font-weight: 600;
+          min-width: 30px;
+          height: 30px;
+          padding: 0 9px;
+          border: 1px solid #e7ecee;
+          border-radius: 6px;
+          background: #fff;
+          color: #718087;
+          font-size: 10px;
+          font-weight: 700;
           cursor: pointer;
-          transition: all 0.2s ease;
+          transition: all 0.18s ease;
         }
+
+        /* Hover state */
 
         .pagination-button:hover:not(:disabled),
         .pagination-page:hover:not(.active) {
-          border-color: var(--accent-color, #6366f1);
-          color: var(--accent-color, #6366f1);
+          border-color: #f0c2ad;
+          background: #fff8f4;
+          color: #d9552d;
         }
+
+        /* Active page */
 
         .pagination-page.active {
-          background: var(--accent-color, #6366f1);
-          border-color: var(--accent-color, #6366f1);
-          color: #fff;
+          background: #fff1eb;
+          border-color: #f0c2ad;
+          color: #d9552d;
+          font-weight: 800;
         }
 
+        /* Disabled previous / next buttons */
+
         .pagination-button:disabled {
-          opacity: 0.4;
+          background: #fafbfb;
+          border-color: #edf0f1;
+          color: #c2cacc;
+          opacity: 1;
           cursor: not-allowed;
         }
 
+        /* Ellipsis */
+
         .pagination-ellipsis {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
           padding: 0 3px;
-          color: var(--text-secondary, #777);
-          font-size: 13px;
+          color: #a5afb3;
+          font-size: 11px;
           user-select: none;
         }
 
+        /* Keyboard focus */
+
         .pagination-button:focus-visible,
         .pagination-page:focus-visible {
-          outline: 2px solid var(--accent-color, #6366f1);
+          outline: 2px solid #ef6a3c;
           outline-offset: 2px;
         }
 
-        /* KEEP LAST PAGE HEIGHT CONSISTENT */
+        /* =========================================
+          KEEP LAST PAGE HEIGHT CONSISTENT
+        ========================================= */
 
         .observation-table .pagination-empty-row {
-          height: 48px;
+          height: 47px;
           visibility: hidden;
           pointer-events: none;
         }
 
         .observation-table .pagination-empty-row td {
-          height: 48px;
+          height: 47px;
           padding-top: 0;
           padding-bottom: 0;
           border: none;
         }
 
-        /* RESPONSIVE */
+        /* =========================================
+          RESPONSIVE PAGINATION
+        ========================================= */
 
         @media (max-width: 600px) {
           .timeline-pagination {
             flex-direction: column;
             align-items: stretch;
-            padding: 16px 12px;
+            gap: 10px;
+            padding: 13px 12px;
           }
 
           .pagination-info {
             text-align: center;
+            font-size: 10px;
           }
 
           .pagination-controls {
             justify-content: center;
+            gap: 5px;
           }
 
-          .pagination-button {
+          .pagination-button,
+          .pagination-page {
+            min-width: 29px;
+            height: 29px;
             padding: 0 8px;
+            font-size: 10px;
           }
         }
 
