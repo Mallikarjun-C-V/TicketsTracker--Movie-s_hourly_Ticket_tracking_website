@@ -788,6 +788,23 @@ export default function Timeline({
             padding: 0 8px;
           }
         }
+
+        /* Keep timeline table height consistent across pages */
+        .observation-table tbody {
+          min-height: 1500px;
+        }
+
+        /* Maintain space for fewer than 30 observations */
+        .observation-table {
+          min-height: 1500px;
+        }
+
+        /* Ensure the table body fills the available height */
+        .observation-table tbody::after {
+          content: '';
+          display: block;
+          height: 0;
+        }
       `}</style>
 
     </section>
