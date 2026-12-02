@@ -56,6 +56,10 @@ function formatAttemptTime(value, timezone) {
   }).format(new Date(value));
 }
 
+/* =========================================================
+   FAILURE GROUPING
+========================================================= */
+
 function buildFailureGroups(snapshots, attempts) {
   const orderedSnapshots = [...snapshots].sort(
     (a, b) => new Date(a.observedAt) - new Date(b.observedAt)
@@ -96,7 +100,8 @@ function buildFailureGroups(snapshots, attempts) {
     ) {
       groups.set(String(orderedSnapshots[snapshotIndex]._id), {
         failures: pendingFailures,
-        possiblyTruncated: attempts.length >= 100 && successIndex === 0
+        possiblyTruncated:
+          attempts.length >= 100 && successIndex === 0
       });
     }
 
@@ -107,6 +112,10 @@ function buildFailureGroups(snapshots, attempts) {
   return groups;
 }
 
+/* =========================================================
+   FAILURE DETAILS
+========================================================= */
+
 function FailureDetails({ failures, timezone, possiblyTruncated }) {
   if (!failures.length && !possiblyTruncated) {
     return (
@@ -116,7 +125,10 @@ function FailureDetails({ failures, timezone, possiblyTruncated }) {
         </span>
 
         <div>
-          <strong>No failed attempts recorded before this success</strong>
+          <strong>
+            No failed attempts recorded before this success
+          </strong>
+
           <span>
             This observation was collected without a preceding failed
             attempt in the available attempt history.
@@ -149,6 +161,7 @@ function FailureDetails({ failures, timezone, possiblyTruncated }) {
       {possiblyTruncated && (
         <div className="failure-history-warning">
           <AlertTriangle size={14} />
+
           <span>
             The API provides only the latest 100 attempts. Earlier failures
             before this visible history may not be included in this count.
@@ -190,6 +203,7 @@ function FailureDetails({ failures, timezone, possiblyTruncated }) {
                 {attempt.nextRetryAt && (
                   <span className="failure-retry">
                     <RefreshCw size={11} />
+
                     Retry scheduled:{' '}
                     {formatAttemptTime(attempt.nextRetryAt, timezone)}
                   </span>
@@ -202,6 +216,7 @@ function FailureDetails({ failures, timezone, possiblyTruncated }) {
 
       <div className="failure-detail-footnote">
         <CircleHelp size={12} />
+
         <span>
           Error text is shown as recorded by the backend; no cause is inferred
           when the collector did not return one.
@@ -211,8 +226,13 @@ function FailureDetails({ failures, timezone, possiblyTruncated }) {
   );
 }
 
-// Generate compact page numbers for large histories.
+/* =========================================================
+   PAGINATION HELPER
+========================================================= */
+
 function getPaginationPages(currentPage, totalPages) {
+  if (totalPages <= 0) return [];
+
   const pages = new Set();
 
   pages.add(1);
@@ -223,7 +243,7 @@ function getPaginationPages(currentPage, totalPages) {
     page <= currentPage + 1;
     page++
   ) {
-    if (page > 1 && page < totalPages) {
+    if (page >= 1 && page <= totalPages) {
       pages.add(page);
     }
   }
@@ -231,24 +251,34 @@ function getPaginationPages(currentPage, totalPages) {
   return [...pages].sort((a, b) => a - b);
 }
 
+/* =========================================================
+   MAIN TIMELINE COMPONENT
+========================================================= */
+
 export default function Timeline({
   tracker,
-  snapshots,
+  snapshots = [],
   attempts = [],
   onExport
 }) {
   const [expandedRows, setExpandedRows] = useState(() => new Set());
   const [currentPage, setCurrentPage] = useState(1);
 
+  /* FAILURE GROUPS */
+
   const failureGroups = useMemo(
     () => buildFailureGroups(snapshots, attempts),
     [snapshots, attempts]
   );
 
+  /* CHRONOLOGICAL ORDER */
+
   const displayedSnapshots = useMemo(
     () => [...snapshots].reverse(),
     [snapshots]
   );
+
+  /* PAGINATION CALCULATIONS */
 
   const totalPages = Math.ceil(
     displayedSnapshots.length / ITEMS_PER_PAGE
@@ -277,15 +307,22 @@ export default function Timeline({
     [currentPage, totalPages]
   );
 
-  // Reset to the latest observations when new data arrives.
+  /*
+    Detect actual observation changes rather than resetting pagination
+    whenever the parent creates a new array during rendering.
+  */
+
+  const latestSnapshotId =
+    snapshots.length > 0
+      ? String(snapshots[snapshots.length - 1]._id)
+      : null;
+
   useEffect(() => {
     setCurrentPage(1);
-  }, [snapshots]);
+    setExpandedRows(new Set());
+  }, [snapshots.length, latestSnapshotId]);
 
-  // Prevent an invalid page if observations are removed.
-  useEffect(() => {
-    setCurrentPage((page) => Math.min(page, Math.max(1, totalPages)));
-  }, [totalPages]);
+  /* ROW EXPANSION */
 
   const toggleRow = (id) => {
     setExpandedRows((current) => {
@@ -301,15 +338,26 @@ export default function Timeline({
     });
   };
 
+  /* PAGE NAVIGATION */
+
   const goToPage = (page) => {
-    setCurrentPage(Math.max(1, Math.min(page, totalPages)));
+    if (page < 1 || page > totalPages || page === currentPage) {
+      return;
+    }
+
+    setCurrentPage(page);
     setExpandedRows(new Set());
   };
+
+  /* =======================================================
+     RENDER
+  ======================================================= */
 
   return (
     <section className="panel timeline-panel" id="timeline">
 
       {/* HEADER */}
+
       <div className="panel-heading timeline-heading">
         <div>
           <div className="eyebrow">
@@ -334,6 +382,7 @@ export default function Timeline({
       </div>
 
       {/* TRACKER CONTEXT */}
+
       {tracker && (
         <div className="timeline-context">
           <div className="context-dot" />
@@ -355,6 +404,7 @@ export default function Timeline({
       )}
 
       {/* OBSERVATION TABLE */}
+
       {snapshots.length > 0 ? (
         <>
           <div className="table-scroll">
@@ -386,10 +436,9 @@ export default function Timeline({
                       >
                         <td>
                           <span className="row-number">
-                            {String(startObservation + index).padStart(
-                              2,
-                              '0'
-                            )}
+                            {String(
+                              startObservation + index
+                            ).padStart(2, '0')}
                           </span>
                         </td>
 
@@ -455,7 +504,9 @@ export default function Timeline({
                               } ${expanded ? 'is-expanded' : ''}`}
                               onClick={() => toggleRow(id)}
                               aria-expanded={expanded}
-                              aria-label={`${expanded ? 'Hide' : 'Show'} ${failures.length} failed attempts before this successful observation`}
+                              aria-label={`${
+                                expanded ? 'Hide' : 'Show'
+                              } ${failures.length} failed attempts before this successful observation`}
                             >
                               <span className="failed-attempt-count">
                                 {group.possiblyTruncated
@@ -516,6 +567,7 @@ export default function Timeline({
           </div>
 
           {/* PAGINATION */}
+
           {totalPages > 1 && (
             <div className="timeline-pagination">
 
@@ -530,6 +582,8 @@ export default function Timeline({
 
               <div className="pagination-controls">
 
+                {/* PREVIOUS */}
+
                 <button
                   type="button"
                   className="pagination-button"
@@ -541,16 +595,19 @@ export default function Timeline({
                   <span>Previous</span>
                 </button>
 
+                {/* PAGE NUMBERS */}
+
                 {paginationPages.map((page, index) => {
                   const previousPage = paginationPages[index - 1];
 
                   return (
                     <Fragment key={page}>
-                      {previousPage && page - previousPage > 1 && (
-                        <span className="pagination-ellipsis">
-                          ...
-                        </span>
-                      )}
+                      {previousPage &&
+                        page - previousPage > 1 && (
+                          <span className="pagination-ellipsis">
+                            ...
+                          </span>
+                        )}
 
                       <button
                         type="button"
@@ -568,6 +625,8 @@ export default function Timeline({
                   );
                 })}
 
+                {/* NEXT */}
+
                 <button
                   type="button"
                   className="pagination-button"
@@ -584,13 +643,18 @@ export default function Timeline({
           )}
         </>
       ) : (
+
+        /* EMPTY STATE */
+
         <div className="timeline-empty">
           <div className="timeline-empty-icon">
             <Activity size={22} />
           </div>
 
           <strong>
-            {tracker ? 'No observations yet' : 'Your timeline starts here'}
+            {tracker
+              ? 'No observations yet'
+              : 'Your timeline starts here'}
           </strong>
 
           <span>
@@ -601,6 +665,7 @@ export default function Timeline({
 
           <div className="timeline-empty-note">
             <Info size={13} />
+
             Failed attempts are recorded separately and never shown as
             zero-ticket observations.
           </div>
@@ -608,6 +673,7 @@ export default function Timeline({
       )}
 
       {/* FOOTER */}
+
       {snapshots.length > 0 && (
         <div className="timeline-footer">
           <span>
@@ -619,114 +685,111 @@ export default function Timeline({
           <span>Newest observations appear at the top.</span>
         </div>
       )}
+
+      {/* ===================================================
+          PAGINATION CSS
+          Kept inside this component file.
+      =================================================== */}
+
+      <style>{`
+        .timeline-pagination {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          padding: 18px 20px;
+          border-top: 1px solid var(--border-color, #e5e7eb);
+          flex-wrap: wrap;
+        }
+
+        .pagination-info {
+          font-size: 13px;
+          color: var(--text-secondary, #777);
+        }
+
+        .pagination-info strong {
+          color: var(--text-primary, #222);
+          font-weight: 700;
+        }
+
+        .pagination-controls {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+
+        .pagination-button,
+        .pagination-page {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 5px;
+          min-width: 34px;
+          height: 34px;
+          padding: 0 10px;
+          border: 1px solid var(--border-color, #e5e7eb);
+          border-radius: 7px;
+          background: var(--card-bg, #fff);
+          color: var(--text-primary, #333);
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .pagination-button:hover:not(:disabled),
+        .pagination-page:hover:not(.active) {
+          border-color: var(--accent-color, #6366f1);
+          color: var(--accent-color, #6366f1);
+        }
+
+        .pagination-page.active {
+          background: var(--accent-color, #6366f1);
+          border-color: var(--accent-color, #6366f1);
+          color: #fff;
+        }
+
+        .pagination-button:disabled {
+          opacity: 0.4;
+          cursor: not-allowed;
+        }
+
+        .pagination-ellipsis {
+          padding: 0 3px;
+          color: var(--text-secondary, #777);
+          font-size: 13px;
+          user-select: none;
+        }
+
+        .pagination-button:focus-visible,
+        .pagination-page:focus-visible {
+          outline: 2px solid var(--accent-color, #6366f1);
+          outline-offset: 2px;
+        }
+
+        @media (max-width: 600px) {
+          .timeline-pagination {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 16px 12px;
+          }
+
+          .pagination-info {
+            text-align: center;
+          }
+
+          .pagination-controls {
+            justify-content: center;
+          }
+
+          .pagination-button {
+            padding: 0 8px;
+          }
+        }
+      `}</style>
+
     </section>
   );
-}
-
-/* =========================================================
-   TIMELINE PAGINATION CSS
-   Kept inside this file as requested.
-========================================================= */
-
-const timelinePaginationStyles = `
-.timeline-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
-  border-top: 1px solid var(--border-color, #e5e7eb);
-  flex-wrap: wrap;
-}
-
-.pagination-info {
-  font-size: 13px;
-  color: var(--text-secondary, #777);
-}
-
-.pagination-info strong {
-  color: var(--text-primary, #222);
-  font-weight: 700;
-}
-
-.pagination-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.pagination-button,
-.pagination-page {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 7px;
-  background: var(--card-bg, #fff);
-  color: var(--text-primary, #333);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.pagination-button:hover:not(:disabled),
-.pagination-page:hover:not(.active) {
-  border-color: var(--accent-color, #6366f1);
-  color: var(--accent-color, #6366f1);
-}
-
-.pagination-page.active {
-  background: var(--accent-color, #6366f1);
-  border-color: var(--accent-color, #6366f1);
-  color: #fff;
-}
-
-.pagination-button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.pagination-ellipsis {
-  padding: 0 3px;
-  color: var(--text-secondary, #777);
-  font-size: 13px;
-}
-
-@media (max-width: 600px) {
-  .timeline-pagination {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .pagination-info {
-    text-align: center;
-  }
-
-  .pagination-controls {
-    justify-content: center;
-  }
-
-  .pagination-button {
-    padding: 0 8px;
-  }
-}
-`;
-
-// Inject pagination styles.
-if (typeof document !== 'undefined') {
-  const styleId = 'timeline-pagination-styles';
-
-  if (!document.getElementById(styleId)) {
-    const style = document.createElement('style');
-    style.id = styleId;
-    style.textContent = timelinePaginationStyles;
-    document.head.appendChild(style);
-  }
 }
