@@ -246,7 +246,7 @@ function buildThreeIntervalAverage(intervals) {
 }
 
 function HourlyLineChart({ buckets, intervalChanges, timezone, pollingInterval }) {
-  const [chartType, setChartType] = useState('area');
+  const [chartType, setChartType] = useState('bars');
   const [range, setRange] = useState('ALL');
   const [scale, setScale] = useState('auto');
   const [showAverage, setShowAverage] = useState(true);
