@@ -19,70 +19,99 @@ const links = [
 export default function Sidebar({ provider = '', connected = false }) {
   const [activeTarget, setActiveTarget] = useState('overview');
 
-  // Automatically detect the currently visible section
+  // Detect the active section using the actual scroll position.
   useEffect(() => {
-    const sections = links
-      .map(({ target }) => document.getElementById(target))
-      .filter(Boolean);
+    let ticking = false;
 
-    if (!sections.length) return;
+    const updateActiveSection = () => {
+      if (ticking) return;
 
-    const visibilityMap = new Map();
+      ticking = true;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          visibilityMap.set(entry.target.id, {
-            isIntersecting: entry.isIntersecting,
-            ratio: entry.intersectionRatio,
-            top: entry.boundingClientRect.top
-          });
-        });
+      requestAnimationFrame(() => {
+        const sections = links
+          .map(({ target }) => document.getElementById(target))
+          .filter(Boolean);
 
-        // Find the most relevant visible section.
-        const visibleSections = sections
-          .map((section) => ({
-            id: section.id,
-            ...visibilityMap.get(section.id)
-          }))
-          .filter((section) => section.isIntersecting);
-
-        if (visibleSections.length > 0) {
-          // Prefer the section closest to the top of the viewport.
-          const currentSection = visibleSections.reduce((closest, section) => {
-            const currentDistance = Math.abs(section.top);
-            const closestDistance = Math.abs(closest.top);
-
-            return currentDistance < closestDistance
-              ? section
-              : closest;
-          });
-
-          setActiveTarget(currentSection.id);
+        if (sections.length === 0) {
+          ticking = false;
+          return;
         }
-      },
-      {
-        root: null,
-        rootMargin: '-15% 0px -65% 0px',
-        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1]
-      }
-    );
 
-    sections.forEach((section) => observer.observe(section));
+        // Detection line: 25% from the top of the viewport.
+        const detectionPoint = window.innerHeight * 0.25;
+
+        // Find the last section whose top has crossed the detection line.
+        let currentSection = sections[0];
+
+        for (const section of sections) {
+          const rect = section.getBoundingClientRect();
+
+          if (rect.top <= detectionPoint) {
+            currentSection = section;
+          } else {
+            break;
+          }
+        }
+
+        // Keep the final section active when reaching the bottom.
+        const scrollElement =
+          document.scrollingElement || document.documentElement;
+
+        const isAtBottom =
+          scrollElement.scrollTop + window.innerHeight >=
+          scrollElement.scrollHeight - 5;
+
+        if (isAtBottom) {
+          currentSection = sections[sections.length - 1];
+        }
+
+        setActiveTarget((previous) =>
+          previous === currentSection.id
+            ? previous
+            : currentSection.id
+        );
+
+        ticking = false;
+      });
+    };
+
+    // Initial detection.
+    updateActiveSection();
+
+    // Normal browser scrolling.
+    window.addEventListener('scroll', updateActiveSection, {
+      passive: true
+    });
+
+    // Also detect scrolling inside nested containers.
+    document.addEventListener('scroll', updateActiveSection, {
+      passive: true,
+      capture: true
+    });
+
+    // Recalculate when the viewport changes.
+    window.addEventListener('resize', updateActiveSection);
 
     return () => {
-      observer.disconnect();
+      window.removeEventListener('scroll', updateActiveSection);
+
+      document.removeEventListener(
+        'scroll',
+        updateActiveSection,
+        true
+      );
+
+      window.removeEventListener('resize', updateActiveSection);
     };
   }, []);
 
-  // Smooth navigation when clicking sidebar links
+  // Smooth navigation.
   const scrollTo = (target) => {
     const section = document.getElementById(target);
 
     if (!section) {
-      console.warn(
-        `Sidebar navigation: Section with ID "${target}" was not found.`
-      );
+      console.warn(`Section not found: ${target}`);
       return;
     }
 
@@ -97,7 +126,6 @@ export default function Sidebar({ provider = '', connected = false }) {
   return (
     <aside className="sidebar">
 
-      {/* Brand */}
       <div className="brand-lockup">
         <div className="brand-mark">
           <span>t</span>
@@ -112,7 +140,6 @@ export default function Sidebar({ provider = '', connected = false }) {
         </div>
       </div>
 
-      {/* Navigation */}
       <div className="workspace-label">WORKSPACE</div>
 
       <nav className="side-nav" aria-label="Main navigation">
@@ -139,11 +166,9 @@ export default function Sidebar({ provider = '', connected = false }) {
         })}
       </nav>
 
-      {/* Bottom Section */}
       <div className="sidebar-bottom">
         <div className="sidebar-rule" />
 
-        {/* Backend Connection */}
         <div className="connection-card">
           <div className="connection-topline" aria-live="polite">
             <span
@@ -164,12 +189,9 @@ export default function Sidebar({ provider = '', connected = false }) {
           </div>
         </div>
 
-        {/* Workspace Footer */}
         <div className="sidebar-foot">
           <Settings2 size={14} aria-hidden="true" />
-
           <span>Local workspace</span>
-
           <span className="version-tag">v1.0</span>
         </div>
       </div>
