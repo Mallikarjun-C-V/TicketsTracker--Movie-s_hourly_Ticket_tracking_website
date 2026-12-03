@@ -364,23 +364,32 @@ function HourlyLineChart({ buckets, intervalChanges, timezone, pollingInterval }
     : [];
   const compareClockLabel = selectedBucket ? formatHour(selectedBucket.start, timezone) : '';
 
-  const compareCardWidth = 132;
-  const compareCardGap = 9;
+  // Comparison cards are arranged into non-overlapping rows above the plot.
+  // The layout width and spacing are deliberately larger than the old compact
+  // labels so dates and values remain readable at normal chart sizes.
+  const compareCardWidth = 160;
+  const compareCardGap = 12;
+  const compareCardHeight = 76;
+  const compareLaneHeight = 88;
   const compareLaneEnds = [];
   const compareCardLayouts = compareBuckets.map(({ bucket, index }, compareIndex) => {
     const markerX = xFor(index);
     const cardLeft = markerX - compareCardWidth / 2;
-    let lane = compareLaneEnds.findIndex((lastRight) => cardLeft >= lastRight + compareCardGap);
+    let lane = compareLaneEnds.findIndex(
+      (lastRight) => cardLeft >= lastRight + compareCardGap
+    );
+
     if (lane === -1) {
       lane = compareLaneEnds.length;
       compareLaneEnds.push(markerX + compareCardWidth / 2);
     } else {
       compareLaneEnds[lane] = markerX + compareCardWidth / 2;
     }
+
     return { bucket, index, compareIndex, markerX, lane };
   });
   const compareHeaderHeight = compareMode && selectedBucket
-    ? Math.max(1, compareLaneEnds.length) * 68 + 8
+    ? Math.max(1, compareLaneEnds.length) * compareLaneHeight + 16
     : 0;
   const compareHeaderShift = Math.max(0, compareHeaderHeight - margin.top);
   const svgHeight = 520 + compareHeaderShift;
@@ -595,22 +604,93 @@ function HourlyLineChart({ buckets, intervalChanges, timezone, pollingInterval }
         )}
 
         {compareMode && selectedBucket && (
-          <div className="market-compare-card-layer" style={{ position: 'absolute', inset: '0 auto auto 0', width: '100%', minWidth: '820px', height: '100%', zIndex: 5, pointerEvents: 'none' }}>
+          <div
+            className="market-compare-card-layer"
+            style={{
+              position: 'absolute',
+              inset: '0 auto auto 0',
+              width: '100%',
+              minWidth: '820px',
+              height: '100%',
+              zIndex: 5,
+              pointerEvents: 'none',
+            }}
+          >
             {compareCardLayouts.map(({ bucket, index, compareIndex, markerX, lane }) => {
-              const markerColor = index === hoveredIndex ? '#ef6a3c' : compareMarkerPalette[(compareIndex % (compareMarkerPalette.length - 1)) + 1];
+              const isSelected = index === hoveredIndex;
+              const markerColor = isSelected
+                ? compareMarkerPalette[0]
+                : compareMarkerPalette[(compareIndex % (compareMarkerPalette.length - 1)) + 1];
               const leftPercent = (markerX / svgWidth) * 100;
-              const edgeTransform = markerX < margin.left + 74 ? 'translateX(0)' : markerX > svgWidth - margin.right - 74 ? 'translateX(-100%)' : 'translateX(-50%)';
+              const edgeTransform = markerX < margin.left + compareCardWidth / 2
+                ? 'translateX(0)'
+                : markerX > svgWidth - margin.right - compareCardWidth / 2
+                  ? 'translateX(-100%)'
+                  : 'translateX(-50%)';
+              const valueColor = showIntervalData
+                ? (bucket.average >= 0 ? '#247b60' : '#bd4e35')
+                : bucket.average === null ? '#9a7653' : '#bd4e35';
+              const statusLabel = showIntervalData
+                ? bucket.intervalType === 'gap' ? 'DATA GAP' : bucket.intervalType === 'short' ? 'SHORT INTERVAL' : 'NORMAL INTERVAL'
+                : bucket.average === null ? 'NO OBSERVATION' : `${bucket.coverage.toFixed(0)}% COVERAGE`;
+              const detailLabel = showIntervalData
+                ? `Elapsed ${formatElapsed(bucket.elapsedMinutes)}`
+                : bucket.average === null
+                  ? 'No recorded reading for this hour'
+                  : `${bucket.validCount} of ${bucket.expectedReadings} readings`;
+
               return (
-                <div key={`compare-card-${bucket.start}`} className="market-compare-point-card" style={{ position: 'absolute', zIndex: index === hoveredIndex ? 6 : 5, top: `${((4 + lane * 68) / svgHeight) * 100}%`, left: `${leftPercent}%`, transform: edgeTransform, width: 'clamp(96px, 9.5vw, 124px)', minHeight: '48px', padding: '6px 8px', display: 'flex', flexDirection: 'column', gap: '3px', border: `1px solid ${index === hoveredIndex ? '#efb69f' : '#eadbd3'}`, borderTop: `3px solid ${markerColor}`, borderRadius: '8px', background: 'rgba(255,255,255,.98)', boxShadow: index === hoveredIndex ? '0 8px 22px rgba(190,91,52,.18)' : '0 5px 16px rgba(63,43,33,.11)', pointerEvents: 'none', boxSizing: 'border-box' }}>
-                  <span style={{ color: '#806b61', fontSize: '8px', fontWeight: 800, lineHeight: 1.2, whiteSpace: 'nowrap' }}>{formatDate(bucket.start, timezone)}{index === hoveredIndex ? ' · SELECTED' : ''}</span>
-                  <strong style={{ color: showIntervalData ? (bucket.average >= 0 ? '#318568' : '#c6532d') : bucket.average === null ? '#a8753d' : '#c6532d', fontSize: '15px', fontWeight: 900, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>
-                    {bucket.average === null ? 'NO READING' : showIntervalData ? signedNumber(bucket.average) : numberFormat.format(bucket.average)}
+                <div
+                  key={`compare-card-${bucket.start}`}
+                  className={`market-compare-point-card${isSelected ? ' is-selected' : ''}`}
+                  style={{
+                    position: 'absolute',
+                    zIndex: isSelected ? 8 : 6,
+                    top: `${((10 + lane * compareLaneHeight) / svgHeight) * 100}%`,
+                    left: `${leftPercent}%`,
+                    transform: edgeTransform,
+                    width: `${compareCardWidth}px`,
+                    minHeight: `${compareCardHeight}px`,
+                    boxSizing: 'border-box',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '5px',
+                    padding: '9px 11px 8px',
+                    border: `1px solid ${isSelected ? '#efb69f' : '#eadfd9'}`,
+                    borderTop: `3px solid ${markerColor}`,
+                    borderRadius: '11px',
+                    background: isSelected ? '#fffaf7' : 'rgba(255,255,255,.98)',
+                    boxShadow: isSelected
+                      ? '0 8px 22px rgba(190,91,52,.17)'
+                      : '0 4px 13px rgba(63,43,33,.09)',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                    <span style={{ color: '#66564e', fontSize: '10px', fontWeight: 800, lineHeight: 1.2, whiteSpace: 'nowrap' }}>
+                      {formatDate(bucket.start, timezone)}
+                    </span>
+                    {isSelected && (
+                      <span style={{ color: '#b9512f', background: '#ffede5', borderRadius: '999px', padding: '2px 6px', fontSize: '7px', fontWeight: 900, letterSpacing: '.45px', whiteSpace: 'nowrap' }}>
+                        SELECTED
+                      </span>
+                    )}
+                  </div>
+                  <strong style={{ color: valueColor, fontSize: '17px', fontWeight: 900, lineHeight: 1.05, letterSpacing: '-.35px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                    {bucket.average === null
+                      ? 'NO READING'
+                      : showIntervalData
+                        ? signedNumber(bucket.average)
+                        : numberFormat.format(bucket.average)}
                   </strong>
-                  <span style={{ color: '#8b817b', fontSize: '7px', lineHeight: 1.2 }}>
-                    {showIntervalData
-                      ? `${formatElapsed(bucket.elapsedMinutes)} · ${bucket.intervalType === 'gap' ? 'DATA GAP' : bucket.intervalType === 'short' ? 'SHORT' : 'NORMAL'}`
-                      : bucket.average === null ? 'No observation recorded' : `${bucket.validCount} reading(s) · ${bucket.coverage.toFixed(0)}% coverage`}
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '5px', minWidth: 0 }}>
+                    <span style={{ color: '#82736b', fontSize: '8px', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {detailLabel}
+                    </span>
+                    <span style={{ color: markerColor, background: `${markerColor}18`, borderRadius: '999px', padding: '3px 6px', fontSize: '7px', fontWeight: 900, letterSpacing: '.25px', whiteSpace: 'nowrap' }}>
+                      {statusLabel}
+                    </span>
+                  </div>
                 </div>
               );
             })}
@@ -719,7 +799,7 @@ function HourlyLineChart({ buckets, intervalChanges, timezone, pollingInterval }
               const x = xFor(index);
               const color = index === hoveredIndex ? compareMarkerPalette[0] : compareMarkerPalette[(compareIndex % (compareMarkerPalette.length - 1)) + 1];
               const markerY = bucket.average === null ? null : yFor(bucket.average);
-              const cardBottom = 4 + lane * 68 + 48;
+              const cardBottom = 10 + lane * compareLaneHeight + compareCardHeight;
               const lineStartY = cardBottom - compareHeaderShift;
               return <g key={`compare-marker-${bucket.start}`} pointerEvents="none">
                 <line x1={x} x2={x} y1={lineStartY} y2={showCoverage ? coverageBottom : plotBottom} stroke={color} strokeWidth={index === hoveredIndex ? 2.2 : 1.5} strokeDasharray={index === hoveredIndex ? 'none' : '4 4'} opacity={index === hoveredIndex ? 0.95 : 0.72} vectorEffect="non-scaling-stroke" />
