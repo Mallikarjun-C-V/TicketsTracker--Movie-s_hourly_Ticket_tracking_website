@@ -7,6 +7,8 @@ import ActiveTracker from './components/ActiveTracker.jsx';
 import Timeline from './components/Timeline.jsx';
 import HourlyAnalysis from './components/HourlyAnalysis.jsx';
 import History from './components/History.jsx';
+import ThemeToggle from './components/ThemeToggle.jsx';
+import useTheme from './hooks/useTheme.js';
 import {
   addManualObservation,
   createTracker,
@@ -34,6 +36,7 @@ function formatToday() {
 }
 
 export default function App() {
+  const { isDark, toggleTheme } = useTheme();
   const [health, setHealth] = useState(null);
   const [trackers, setTrackers] = useState([]);
   const [selectedId, setSelectedId] = useState('');
@@ -162,8 +165,9 @@ export default function App() {
           <div className="breadcrumb"><span>Workspace</span><i>/</i><b>Overview</b></div>
           <div className="topbar-right">
             <span className="today-label">{formatToday()}</span>
-            <span className={`secure-label ${connected ? '' : 'offline'}`}><ShieldCheck size={14} /> {connected ? 'Local & secure' : 'API disconnected'}</span>
-            <button className="refresh-button" title="Refresh dashboard" onClick={() => refreshDashboard(true)}><RefreshCw size={16} /></button>
+            <span className={`secure-label ${connected ? '' : 'offline'}`}><ShieldCheck size={14} /> <span className="secure-text">{connected ? 'Local & secure' : 'API disconnected'}</span></span>
+            <button className="refresh-button" title="Refresh dashboard" aria-label="Refresh dashboard" onClick={() => refreshDashboard(true)}><RefreshCw size={16} /></button>
+            <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
           </div>
         </header>
 
