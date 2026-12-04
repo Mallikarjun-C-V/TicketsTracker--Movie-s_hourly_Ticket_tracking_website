@@ -1,4 +1,3 @@
-
 import { Fragment, useMemo, useState, useEffect } from 'react';
 import '../styles/timeline-failures.css';
 import {
@@ -54,6 +53,140 @@ function formatAttemptTime(value, timezone) {
     second: '2-digit',
     hour12: true
   }).format(new Date(value));
+}
+
+/* =========================================================
+   HOURLY ROW COLOUR GROUPING
+
+   Rows belonging to the same recorded starting hour receive
+   the same background colour.
+
+   The colours alternate between:
+   1. Pure white
+   2. Soft grey
+
+   Example:
+   1:10 - 2:10 -> White
+   1:20 - 2:20 -> White
+
+   3:35 - 4:35 -> Grey
+   3:45 - 4:45 -> Grey
+
+   4:05 - 5:05 -> White
+   4:16 - 5:16 -> White
+
+   Grouping uses windowStart in the tracker's timezone.
+========================================================= */
+
+function getHourBucketKey(value, timezone) {
+  if (!value) return null;
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone || 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date);
+
+  const dateParts = {};
+
+  parts.forEach(({ type, value }) => {
+    dateParts[type] = value;
+  });
+
+  return [
+    dateParts.year,
+    dateParts.month,
+    dateParts.day,
+    dateParts.hour
+  ].join('-');
+}
+
+/*
+  Creates a map:
+
+  snapshot ID -> hourly colour class
+
+  Snapshots are sorted chronologically before assigning colours.
+  This ensures that the colour pattern remains consistent even
+  though the visible timeline displays newest observations first.
+*/
+
+function buildHourlyColorGroups(snapshots, timezone) {
+  const chronologicalSnapshots = [...snapshots].sort((a, b) => {
+    const aTime = new Date(
+      a.windowStart || a.observedAt
+    ).getTime();
+
+    const bTime = new Date(
+      b.windowStart || b.observedAt
+    ).getTime();
+
+    return (
+      (Number.isNaN(aTime) ? 0 : aTime) -
+      (Number.isNaN(bTime) ? 0 : bTime)
+    );
+  });
+
+  const hourColorMap = new Map();
+  const snapshotColorMap = new Map();
+
+  chronologicalSnapshots.forEach((snapshot) => {
+    const snapshotId = String(snapshot._id);
+
+    const hourKey = getHourBucketKey(
+      snapshot.windowStart || snapshot.observedAt,
+      timezone
+    );
+
+    /*
+      If a valid hour cannot be determined, use white.
+    */
+
+    if (!hourKey) {
+      snapshotColorMap.set(snapshotId, 'hour-band-white');
+      return;
+    }
+
+    /*
+      Assign a colour only when a new recorded hour is found.
+
+      First distinct hour  -> White
+      Second distinct hour -> Grey
+      Third distinct hour  -> White
+      Fourth distinct hour -> Grey
+      And so on.
+    */
+
+    if (!hourColorMap.has(hourKey)) {
+      const isWhiteHour = hourColorMap.size % 2 === 0;
+
+      hourColorMap.set(
+        hourKey,
+        isWhiteHour ? 'hour-band-white' : 'hour-band-muted'
+      );
+    }
+
+    /*
+      Every observation belonging to this hour gets
+      the same colour.
+    */
+
+    snapshotColorMap.set(
+      snapshotId,
+      hourColorMap.get(hourKey)
+    );
+  });
+
+  return snapshotColorMap;
 }
 
 /* =========================================================
@@ -270,6 +403,17 @@ export default function Timeline({
     [snapshots, attempts]
   );
 
+  /* HOURLY ROW COLOURS */
+
+  const hourlyColorGroups = useMemo(
+    () =>
+      buildHourlyColorGroups(
+        snapshots,
+        tracker?.timezone
+      ),
+    [snapshots, tracker?.timezone]
+  );
+
   /* CHRONOLOGICAL ORDER */
 
   const displayedSnapshots = useMemo(
@@ -433,12 +577,21 @@ export default function Timeline({
                   const hasAttemptRecord = Boolean(group);
                   const failures = group?.failures || [];
 
+                  /*
+                    Get the colour assigned to this snapshot's
+                    recorded starting hour.
+                  */
+
+                  const hourColorClass =
+                    hourlyColorGroups.get(id) || 'hour-band-white';
+
                   return (
                     <Fragment key={id}>
                       <tr
-                        className={
-                          expanded ? 'observation-row-expanded' : ''
-                        }
+                        className={`
+                          ${hourColorClass}
+                          ${expanded ? 'observation-row-expanded' : ''}
+                        `.trim()}
                       >
                         <td>
                           <span className="row-number">
@@ -553,7 +706,9 @@ export default function Timeline({
                       {/* FAILURE DETAILS */}
 
                       {expanded && hasAttemptRecord && (
-                        <tr className="failure-details-row">
+                        <tr
+                          className={`failure-details-row ${hourColorClass}`}
+                        >
                           <td colSpan={5}>
                             <div className="failure-details-panel">
                               <FailureDetails
@@ -709,13 +864,52 @@ export default function Timeline({
       )}
 
       {/* ===================================================
-          PAGINATION CSS
+          PAGINATION AND HOURLY COLOUR CSS
           =================================================== */}
 
       <style>{`
 
         /* =========================================
-        TIMELINE PAGINATION CONTAINER
+          HOURLY OBSERVATION COLOURS
+        ========================================= */
+
+        /*
+          First recorded hour:
+          Pure white background.
+        */
+
+        .timeline-panel .observation-table tbody tr.hour-band-white > td {
+          background-color: #FFFFFF;
+        }
+
+        /*
+          Next recorded hour:
+          Subtle grey background.
+
+          This is intentionally light enough to preserve
+          the clean appearance of the table while making
+          separate hourly groups easy to distinguish.
+        */
+
+        .timeline-panel .observation-table tbody tr.hour-band-muted > td {
+          background-color: #F1F4F5;
+        }
+
+        /*
+          Keep the same hourly colour when failure details
+          are expanded beneath an observation.
+        */
+
+        .timeline-panel .observation-table tbody tr.failure-details-row.hour-band-white > td {
+          background-color: #FFFFFF;
+        }
+
+        .timeline-panel .observation-table tbody tr.failure-details-row.hour-band-muted > td {
+          background-color: #F1F4F5;
+        }
+
+        /* =========================================
+          TIMELINE PAGINATION CONTAINER
         ========================================= */
 
         .timeline-pagination {
