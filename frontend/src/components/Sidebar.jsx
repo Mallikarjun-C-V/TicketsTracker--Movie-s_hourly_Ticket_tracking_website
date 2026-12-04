@@ -192,7 +192,6 @@ export default function Sidebar({ provider = '', connected = false }) {
         <div className="sidebar-foot">
           <Settings2 size={14} aria-hidden="true" />
           <span>Local workspace</span>
-          <span className="version-tag">v1.0</span>
         </div>
       </div>
 
