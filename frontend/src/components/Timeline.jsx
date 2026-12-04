@@ -1,3 +1,4 @@
+
 import { Fragment, useMemo, useState, useEffect } from 'react';
 import '../styles/timeline-failures.css';
 import {
@@ -53,140 +54,6 @@ function formatAttemptTime(value, timezone) {
     second: '2-digit',
     hour12: true
   }).format(new Date(value));
-}
-
-/* =========================================================
-   HOURLY ROW COLOUR GROUPING
-
-   Rows belonging to the same recorded starting hour receive
-   the same background colour.
-
-   The colours alternate between:
-   1. Pure white
-   2. Soft grey
-
-   Example:
-   1:10 - 2:10 -> White
-   1:20 - 2:20 -> White
-
-   3:35 - 4:35 -> Grey
-   3:45 - 4:45 -> Grey
-
-   4:05 - 5:05 -> White
-   4:16 - 5:16 -> White
-
-   Grouping uses windowStart in the tracker's timezone.
-========================================================= */
-
-function getHourBucketKey(value, timezone) {
-  if (!value) return null;
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone || 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    hourCycle: 'h23'
-  }).formatToParts(date);
-
-  const dateParts = {};
-
-  parts.forEach(({ type, value }) => {
-    dateParts[type] = value;
-  });
-
-  return [
-    dateParts.year,
-    dateParts.month,
-    dateParts.day,
-    dateParts.hour
-  ].join('-');
-}
-
-/*
-  Creates a map:
-
-  snapshot ID -> hourly colour class
-
-  Snapshots are sorted chronologically before assigning colours.
-  This ensures that the colour pattern remains consistent even
-  though the visible timeline displays newest observations first.
-*/
-
-function buildHourlyColorGroups(snapshots, timezone) {
-  const chronologicalSnapshots = [...snapshots].sort((a, b) => {
-    const aTime = new Date(
-      a.windowStart || a.observedAt
-    ).getTime();
-
-    const bTime = new Date(
-      b.windowStart || b.observedAt
-    ).getTime();
-
-    return (
-      (Number.isNaN(aTime) ? 0 : aTime) -
-      (Number.isNaN(bTime) ? 0 : bTime)
-    );
-  });
-
-  const hourColorMap = new Map();
-  const snapshotColorMap = new Map();
-
-  chronologicalSnapshots.forEach((snapshot) => {
-    const snapshotId = String(snapshot._id);
-
-    const hourKey = getHourBucketKey(
-      snapshot.windowStart || snapshot.observedAt,
-      timezone
-    );
-
-    /*
-      If a valid hour cannot be determined, use white.
-    */
-
-    if (!hourKey) {
-      snapshotColorMap.set(snapshotId, 'hour-band-white');
-      return;
-    }
-
-    /*
-      Assign a colour only when a new recorded hour is found.
-
-      First distinct hour  -> White
-      Second distinct hour -> Grey
-      Third distinct hour  -> White
-      Fourth distinct hour -> Grey
-      And so on.
-    */
-
-    if (!hourColorMap.has(hourKey)) {
-      const isWhiteHour = hourColorMap.size % 2 === 0;
-
-      hourColorMap.set(
-        hourKey,
-        isWhiteHour ? 'hour-band-white' : 'hour-band-muted'
-      );
-    }
-
-    /*
-      Every observation belonging to this hour gets
-      the same colour.
-    */
-
-    snapshotColorMap.set(
-      snapshotId,
-      hourColorMap.get(hourKey)
-    );
-  });
-
-  return snapshotColorMap;
 }
 
 /* =========================================================
@@ -403,17 +270,6 @@ export default function Timeline({
     [snapshots, attempts]
   );
 
-  /* HOURLY ROW COLOURS */
-
-  const hourlyColorGroups = useMemo(
-    () =>
-      buildHourlyColorGroups(
-        snapshots,
-        tracker?.timezone
-      ),
-    [snapshots, tracker?.timezone]
-  );
-
   /* CHRONOLOGICAL ORDER */
 
   const displayedSnapshots = useMemo(
@@ -577,21 +433,12 @@ export default function Timeline({
                   const hasAttemptRecord = Boolean(group);
                   const failures = group?.failures || [];
 
-                  /*
-                    Get the colour assigned to this snapshot's
-                    recorded starting hour.
-                  */
-
-                  const hourColorClass =
-                    hourlyColorGroups.get(id) || 'hour-band-white';
-
                   return (
                     <Fragment key={id}>
                       <tr
-                        className={`
-                          ${hourColorClass}
-                          ${expanded ? 'observation-row-expanded' : ''}
-                        `.trim()}
+                        className={
+                          expanded ? 'observation-row-expanded' : ''
+                        }
                       >
                         <td>
                           <span className="row-number">
@@ -706,9 +553,7 @@ export default function Timeline({
                       {/* FAILURE DETAILS */}
 
                       {expanded && hasAttemptRecord && (
-                        <tr
-                          className={`failure-details-row ${hourColorClass}`}
-                        >
+                        <tr className="failure-details-row">
                           <td colSpan={5}>
                             <div className="failure-details-panel">
                               <FailureDetails
@@ -862,207 +707,6 @@ export default function Timeline({
           <span>Newest observations appear at the top.</span>
         </div>
       )}
-
-      {/* ===================================================
-          PAGINATION AND HOURLY COLOUR CSS
-          =================================================== */}
-
-      <style>{`
-
-        /* =========================================
-          HOURLY OBSERVATION COLOURS
-        ========================================= */
-
-        /*
-          First recorded hour:
-          Pure white background.
-        */
-
-        .timeline-panel .observation-table tbody tr.hour-band-white > td {
-          background-color: #FFFFFF;
-        }
-
-        /*
-          Next recorded hour:
-          Subtle grey background.
-
-          This is intentionally light enough to preserve
-          the clean appearance of the table while making
-          separate hourly groups easy to distinguish.
-        */
-
-        .timeline-panel .observation-table tbody tr.hour-band-muted > td {
-          background-color: #f6f6f6;
-        }
-
-        /*
-          Keep the same hourly colour when failure details
-          are expanded beneath an observation.
-        */
-
-        .timeline-panel .observation-table tbody tr.failure-details-row.hour-band-white > td {
-          background-color: #FFFFFF;
-        }
-
-        .timeline-panel .observation-table tbody tr.failure-details-row.hour-band-muted > td {
-          background-color: #f6f6f6;
-        }
-
-        /* =========================================
-          TIMELINE PAGINATION CONTAINER
-        ========================================= */
-
-        .timeline-pagination {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          padding: 14px 20px;
-          border-top: 1px solid #edf0f1;
-          flex-wrap: wrap;
-          background: #fff;
-        }
-
-        .pagination-info {
-          font-size: 11px;
-          color: #718087;
-          font-weight: 500;
-        }
-
-        .pagination-info strong {
-          color: #202a31;
-          font-weight: 700;
-        }
-
-        /* =========================================
-          PAGINATION CONTROLS
-        ========================================= */
-
-        .pagination-controls {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 5px;
-          flex-wrap: wrap;
-        }
-
-        .pagination-button,
-        .pagination-page {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 5px;
-          min-width: 30px;
-          height: 30px;
-          padding: 0 9px;
-          border: 1px solid #e7ecee;
-          border-radius: 6px;
-          background: #fff;
-          color: #718087;
-          font-size: 10px;
-          font-weight: 700;
-          cursor: pointer;
-          transition: all 0.18s ease;
-        }
-
-        /* Hover state */
-
-        .pagination-button:hover:not(:disabled),
-        .pagination-page:hover:not(.active) {
-          border-color: #f0c2ad;
-          background: #fff8f4;
-          color: #d9552d;
-        }
-
-        /* Active page */
-
-        .pagination-page.active {
-          background: #fff1eb;
-          border-color: #f0c2ad;
-          color: #d9552d;
-          font-weight: 800;
-        }
-
-        /* Disabled previous / next buttons */
-
-        .pagination-button:disabled {
-          background: #fafbfb;
-          border-color: #edf0f1;
-          color: #c2cacc;
-          opacity: 1;
-          cursor: not-allowed;
-        }
-
-        /* Ellipsis */
-
-        .pagination-ellipsis {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          padding: 0 3px;
-          color: #a5afb3;
-          font-size: 11px;
-          user-select: none;
-        }
-
-        /* Keyboard focus */
-
-        .pagination-button:focus-visible,
-        .pagination-page:focus-visible {
-          outline: 2px solid #ef6a3c;
-          outline-offset: 2px;
-        }
-
-        /* =========================================
-          KEEP LAST PAGE HEIGHT CONSISTENT
-        ========================================= */
-
-        .observation-table .pagination-empty-row {
-          height: 47px;
-          visibility: hidden;
-          pointer-events: none;
-        }
-
-        .observation-table .pagination-empty-row td {
-          height: 47px;
-          padding-top: 0;
-          padding-bottom: 0;
-          border: none;
-        }
-
-        /* =========================================
-          RESPONSIVE PAGINATION
-        ========================================= */
-
-        @media (max-width: 600px) {
-          .timeline-pagination {
-            flex-direction: column;
-            align-items: stretch;
-            gap: 10px;
-            padding: 13px 12px;
-          }
-
-          .pagination-info {
-            text-align: center;
-            font-size: 10px;
-          }
-
-          .pagination-controls {
-            justify-content: center;
-            gap: 5px;
-          }
-
-          .pagination-button,
-          .pagination-page {
-            min-width: 29px;
-            height: 29px;
-            padding: 0 8px;
-            font-size: 10px;
-          }
-        }
-
-      `}</style>
-
     </section>
   );
 }
