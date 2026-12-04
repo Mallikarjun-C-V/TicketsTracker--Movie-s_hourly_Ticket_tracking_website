@@ -892,7 +892,7 @@ export default function Timeline({
         */
 
         .timeline-panel .observation-table tbody tr.hour-band-muted > td {
-          background-color: #F1F4F5;
+          background-color: #f6f6f6;
         }
 
         /*
@@ -905,7 +905,7 @@ export default function Timeline({
         }
 
         .timeline-panel .observation-table tbody tr.failure-details-row.hour-band-muted > td {
-          background-color: #F1F4F5;
+          background-color: #f6f6f6;
         }
 
         /* =========================================
