@@ -4,6 +4,7 @@ import {
   BarChart3,
   Clock3,
   Film,
+  GitCompareArrows,
   LayoutDashboard,
   Settings2
 } from 'lucide-react';
@@ -13,6 +14,7 @@ const links = [
   { label: 'Trackers', icon: Film, target: 'trackers' },
   { label: 'Observations', icon: Activity, target: 'timeline' },
   { label: 'Hourly analysis', icon: BarChart3, target: 'hourly-analysis' },
+  { label: 'Compare movies', icon: GitCompareArrows, target: 'compare' },
   { label: 'Session history', icon: Clock3, target: 'history' }
 ];
 
@@ -136,11 +138,11 @@ export default function Sidebar({ provider = '', connected = false }) {
           <strong>
             Tickets<span>Tracker</span>
           </strong>
-          <small>SALES MONITOR</small>
+          <small>Sales monitor</small>
         </div>
       </div>
 
-      <div className="workspace-label">WORKSPACE</div>
+      <div className="workspace-label">Workspace</div>
 
       <nav className="side-nav" aria-label="Main navigation">
         {links.map(({ label, icon: Icon, target }) => {
