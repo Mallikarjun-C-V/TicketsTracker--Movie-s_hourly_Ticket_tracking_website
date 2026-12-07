@@ -56,7 +56,7 @@ export default function ActiveTracker({ tracker, snapshots, attempts, onAction, 
     return (
       <section className="panel active-panel empty-active">
         <div className="panel-heading">
-          <div><div className="eyebrow">LIVE SESSION <span className="eyebrow-line" /></div><h2>Tracking at a glance</h2><p>Your current session will appear here.</p></div>
+          <div><div className="eyebrow">Live session <span className="eyebrow-line" /></div><h2>Tracking at a glance</h2><p>Your current session will appear here.</p></div>
           <div className="heading-icon muted-icon"><Activity size={18} /></div>
         </div>
         <div className="empty-session-art"><div className="empty-ring ring-one" /><div className="empty-ring ring-two" /><div className="empty-center"><Ticket size={26} /></div><span className="empty-node node-a" /><span className="empty-node node-b" /><span className="empty-node node-c" /></div>
@@ -77,7 +77,7 @@ export default function ActiveTracker({ tracker, snapshots, attempts, onAction, 
   return (
     <section className="panel active-panel">
       <div className="panel-heading active-heading">
-        <div><div className="eyebrow">LIVE SESSION <span className="eyebrow-line" /></div><h2>Tracking at a glance</h2><p>Monitor the current collection run.</p></div>
+        <div><div className="eyebrow">Live session <span className="eyebrow-line" /></div><h2>Tracking at a glance</h2><p>Monitor the current collection run.</p></div>
         <StatusPill status={tracker.status} />
       </div>
 
@@ -88,7 +88,7 @@ export default function ActiveTracker({ tracker, snapshots, attempts, onAction, 
       </div>
 
       <div className="latest-reading">
-        <div className="latest-reading-label"><span>Latest observed count</span><span className="reading-window">ROLLING 60 MIN</span></div>
+        <div className="latest-reading-label"><span>Latest observed count</span><span className="reading-window">Rolling 60 min</span></div>
         <div className="latest-number-row">
           <strong>{latest?.ticketsSold == null ? '—' : new Intl.NumberFormat('en-IN').format(latest.ticketsSold)}</strong>
           {latest && <span className={`precision ${String(latest.precision || 'REVIEW').toLowerCase()}`}>{latest.precision === 'APPROXIMATE' ? '≈ Approx.' : latest.precision === 'REVIEW' || !latest.precision ? 'Review' : 'Exact'}</span>}
