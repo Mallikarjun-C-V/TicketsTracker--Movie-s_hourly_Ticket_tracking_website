@@ -10,7 +10,7 @@ export default function History({ trackers, selectedId, onSelect }) {
   return (
     <section className="panel history-panel" id="history">
       <div className="panel-heading history-heading">
-        <div><div className="eyebrow">YOUR WORKSPACE <span className="eyebrow-line" /></div><h2>Session history</h2><p>Reopen any previous tracking timeline.</p></div>
+        <div><div className="eyebrow">Your workspace <span className="eyebrow-line" /></div><h2>Session history</h2><p>Reopen any previous tracking timeline.</p></div>
         <span className="history-total">{trackers.length} sessions</span>
       </div>
       {trackers.length ? (
