@@ -143,7 +143,7 @@ function FailureDetails({ failures, timezone, possiblyTruncated }) {
       <div className="failure-detail-summary">
         <div>
           <span className="failure-summary-label">
-            FAILED COLLECTION ATTEMPTS
+            Failed collection attempts
           </span>
 
           <strong>
@@ -365,7 +365,7 @@ export default function Timeline({
       <div className="panel-heading timeline-heading">
         <div>
           <div className="eyebrow">
-            OBSERVATION LOG <span className="eyebrow-line" />
+            Observation log <span className="eyebrow-line" />
           </div>
 
           <h2>Ticket timeline</h2>
@@ -415,11 +415,11 @@ export default function Timeline({
             <table className="observation-table">
               <thead>
                 <tr>
-                  <th>NO.</th>
-                  <th>ESTIMATED ONE-HOUR PERIOD</th>
-                  <th>TICKETS SOLD</th>
-                  <th>FAILED ATTEMPTS BEFORE SUCCESS</th>
-                  <th>OBSERVATION TIME</th>
+                  <th>No.</th>
+                  <th>Estimated one-hour period</th>
+                  <th>Tickets sold</th>
+                  <th>Failed attempts before success</th>
+                  <th>Observation time</th>
                 </tr>
               </thead>
 

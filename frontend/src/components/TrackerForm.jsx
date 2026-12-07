@@ -52,7 +52,7 @@ export default function TrackerForm({ onCreate, busy, minInterval = 10, provider
     <section className="panel tracker-form-panel" id="trackers">
       <div className="panel-heading">
         <div>
-          <div className="eyebrow">NEW SESSION <span className="eyebrow-line" /></div>
+          <div className="eyebrow">New session <span className="eyebrow-line" /></div>
           <h2>Start a tracker</h2>
           <p>Set the page and collection schedule.</p>
         </div>
@@ -78,7 +78,7 @@ export default function TrackerForm({ onCreate, busy, minInterval = 10, provider
         </div>
 
         <div className="form-divider" />
-        <div className="form-section-label"><SlidersHorizontal size={14} /> COLLECTION SETTINGS</div>
+        <div className="form-section-label"><SlidersHorizontal size={14} /> Collection settings</div>
 
         <div className="two-fields">
           <div className="field-group">
