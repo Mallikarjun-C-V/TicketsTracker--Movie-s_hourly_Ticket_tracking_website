@@ -45,7 +45,7 @@ export default function HourlyAnalysis({ tracker, snapshots }) {
   return (
     <section className="panel hourly-analysis-panel" id="hourly-analysis">
       <div className="panel-heading analysis-heading">
-        <div><div className="eyebrow">TRENDS & CALCULATIONS <span className="eyebrow-line" /></div><h2>Hourly ticket analysis</h2><p>Hourly averages, observed interval changes and missing-data visibility.</p></div>
+        <div><div className="eyebrow">Trends & calculations <span className="eyebrow-line" /></div><h2>Hourly ticket analysis</h2><p>Hourly averages, observed interval changes and missing-data visibility.</p></div>
         {tracker && <span className="analysis-timezone"><Clock3 size={13} /> {timezone}</span>}
       </div>
 
@@ -70,7 +70,7 @@ export default function HourlyAnalysis({ tracker, snapshots }) {
           <div className="analysis-table-heading"><h3>Hourly breakdown</h3><span>{oldestBucket ? `${formatDate(oldestBucket.start, timezone)} — ${formatDate(newestBucket.start, timezone)}` : ''}</span></div>
           <div className="table-scroll analysis-table-scroll hourly-table-scroll">
             <table className="analysis-table">
-              <thead><tr><th>DATE</th><th>HOUR</th><th>AVERAGE TICKETS (ROLLING 60 MIN)</th><th>VALID READINGS</th><th>EXPECTED</th><th>COVERAGE</th></tr></thead>
+              <thead><tr><th>Date</th><th>Hour</th><th>Average tickets (rolling 60 min)</th><th>Valid readings</th><th>Expected</th><th>Coverage</th></tr></thead>
               <tbody>
                 {[...buckets].reverse().map((bucket) => (
                   <tr key={bucket.start} className={bucket.validCount ? '' : 'no-data-row'}>
@@ -92,7 +92,7 @@ export default function HourlyAnalysis({ tracker, snapshots }) {
           {intervalChanges.length ? (
             <div className="table-scroll analysis-table-scroll interval-table-scroll">
               <table className="analysis-table interval-table">
-                <thead><tr><th>PREVIOUS OBSERVATION</th><th>CURRENT OBSERVATION</th><th>ELAPSED</th><th>PREVIOUS COUNT</th><th>CURRENT COUNT</th><th>NET CHANGE</th><th>INTERVAL STATUS</th></tr></thead>
+                <thead><tr><th>Previous observation</th><th>Current observation</th><th>Elapsed</th><th>Previous count</th><th>Current count</th><th>Net change</th><th>Interval status</th></tr></thead>
                 <tbody>
                   {intervalChanges.map((item) => (
                     <tr key={item.id}>
