@@ -16,7 +16,7 @@ export default function History({ trackers, selectedId, onSelect }) {
       {trackers.length ? (
         <div className="history-list">
           {newestFirst.map((tracker) => (
-            <button className={`history-item ${selectedId === tracker._id ? 'selected' : ''}`} key={tracker._id} onClick={() => onSelect(tracker._id)}>
+            <button className={`history-item ${selectedId === tracker._id ? 'selected' : ''}`} key={tracker._id} onClick={() => { onSelect(tracker._id); document.getElementById("trackers")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
               <div className="history-movie-icon"><Film size={17} /></div>
               <div className="history-main"><strong>{tracker.movieLabel || 'Untitled movie tracker'}</strong><span><CalendarDays size={12} /> {formatDate(tracker.startedAt, tracker.timezone)} <i /> <Clock3 size={12} /> {tracker.pollingIntervalMinutes >= 60 ? `${tracker.pollingIntervalMinutes / 60}h interval` : `${tracker.pollingIntervalMinutes}m interval`}</span></div>
               <div className="history-count"><strong>{tracker.successfulChecks}</strong><span>observations</span></div>
