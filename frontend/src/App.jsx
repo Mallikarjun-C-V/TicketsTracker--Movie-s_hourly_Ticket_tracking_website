@@ -7,6 +7,7 @@ import ActiveTracker from './components/ActiveTracker.jsx';
 import Timeline from './components/Timeline.jsx';
 import HourlyAnalysis from './components/HourlyAnalysis.jsx';
 import History from './components/History.jsx';
+import CompareSection from './components/compare/CompareSection.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 import useTheme from './hooks/useTheme.js';
 import {
@@ -176,7 +177,7 @@ export default function App() {
 
           <section className="welcome-row">
             <div>
-              <div className="welcome-kicker"><span className="kicker-mark" /> MOVIE TICKET MONITORING</div>
+              <div className="welcome-kicker"><span className="kicker-mark" /> Movie ticket monitoring</div>
               <h1>Keep an eye on <em>ticket momentum.</em></h1>
               <p>Collect rolling one-hour ticket observations and build a clear history over time.</p>
             </div>
@@ -209,6 +210,7 @@ export default function App() {
 
           <Timeline tracker={selectedTracker} snapshots={snapshots} attempts={attempts} onExport={handleExport}/>          
           <HourlyAnalysis tracker={selectedTracker} snapshots={snapshots} />
+          <CompareSection trackers={trackers} />
           <History trackers={trackers} selectedId={selectedId} onSelect={setSelectedId} />
 
           <footer className="page-footer"><span>TicketsTracker <b>•</b> Focused ticket-count monitoring</span><span><CircleHelp size={13} /> Rolling observations are not cumulative sales totals.</span></footer>
