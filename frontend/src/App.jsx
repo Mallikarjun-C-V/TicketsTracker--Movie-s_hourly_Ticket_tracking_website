@@ -8,6 +8,7 @@ import Timeline from './components/Timeline.jsx';
 import HourlyAnalysis from './components/HourlyAnalysis.jsx';
 import History from './components/History.jsx';
 import CompareSection from './components/compare/CompareSection.jsx';
+import MergeSection from './components/merge/MergeSection.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 import useTheme from './hooks/useTheme.js';
 import {
@@ -211,6 +212,7 @@ export default function App() {
           <Timeline tracker={selectedTracker} snapshots={snapshots} attempts={attempts} onExport={handleExport}/>          
           <HourlyAnalysis tracker={selectedTracker} snapshots={snapshots} />
           <CompareSection trackers={trackers} />
+          <MergeSection trackers={trackers} />
           <History trackers={trackers} selectedId={selectedId} onSelect={setSelectedId} />
 
           <footer className="page-footer"><span>TicketsTracker <b>•</b> Focused ticket-count monitoring</span><span><CircleHelp size={13} /> Rolling observations are not cumulative sales totals.</span></footer>
